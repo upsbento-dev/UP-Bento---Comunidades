@@ -107,6 +107,15 @@
   .festa{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--borda);border-left:4px solid var(--dourado);border-radius:9px;padding:10px 12px;margin-bottom:6px;color:var(--azul);font-size:16px;cursor:pointer}
   .festa small{display:block;color:var(--cinza)}
   .festa.pronta{border-left-color:#287a54;background:#eef7f2}
+  #manutencao{position:fixed;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#172b49;font-size:22px;padding:20px}
+  #dente{border:0;background:none;font-size:110px;line-height:1;color:#172b49;cursor:pointer}
+  #avisoInicial div{color:#c40000;font-weight:bold;white-space:pre-line;background:#fff;border:2px solid #c40000;border-radius:9px;padding:11px 13px;margin-bottom:10px}
+  #estadoApp{position:absolute;top:8px;left:50px;z-index:3;width:76px;height:34px;padding:0;border:0;border-radius:17px;background:#c40000;color:#fff;cursor:pointer}
+  #estadoApp i{position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s}
+  #estadoApp b{position:absolute;top:0;right:10px;line-height:34px;font:bold 15px/34px Arial}
+  #estadoApp.ligado{background:#1f8a4c}
+  #estadoApp.ligado i{left:46px}
+  #estadoApp.ligado b{right:auto;left:11px}
 </style>
 </head>
 <body>
@@ -142,7 +151,8 @@
 })();
 </script>
 <header>
-  <button type="button" id="abrirDefinicoes" class="canto" aria-label="Área restrita" aria-haspopup="dialog">&#9881;&#65038;</button>
+  <button type="button" id="estadoApp" role="switch" aria-label="Aplicação online" hidden><i></i><b></b></button>
+  <button type="button" id="abrirDefinicoes" class="canto" aria-label="Área reservada" aria-haspopup="dialog">&#9881;&#65038;</button>
   <button type="button" id="abrirInfo" class="canto" aria-label="Informações" aria-haspopup="dialog">i</button>
   <div id="decoracao-tema-esquerda" aria-hidden="true"></div>
   <div id="decoracao-tema-direita" aria-hidden="true"></div>
@@ -152,7 +162,7 @@
 <main>
   <div id="escolha" hidden>
     <h2>Escolha a sua comunidade</h2>
-    <p>Toque na seta para abrir cada grupo.</p>
+    <p>Selecione para abrir.</p>
     <div id="topoEscolhidas" aria-live="polite"></div>
     <button type="button" id="limpar">✕ Apagar todas as seleções</button>
     <input id="procurar" type="search" placeholder="Procurar" aria-label="Procurar">
@@ -169,6 +179,7 @@
   </nav>
 
   <section id="missas">
+    <div id="avisoInicial" role="alert"></div>
     <button type="button" class="botao acao" id="mudar">Comunidade</button>
     <p id="aVer"></p>
     <div class="navdia">
@@ -198,9 +209,22 @@
           <div><label for="ate">Até (vários dias)</label><input id="ate" type="date"></div>
         </div>
         <label class="opcao"><input type="checkbox" id="aoAbrir"><span>Mostrar ao abrir a app</span></label>
+        <label class="opcao"><input type="checkbox" id="naInicial"><span>Aparecer na página inicial</span></label>
         <button type="button" class="botao acao" id="publicar">Publicar aviso</button>
         <button type="button" class="botao acao" id="cancelar" hidden>Cancelar alteração</button>
-        <details class="grupo">
+        
+        
+      </div>
+      <p id="estado" role="status"></p>
+    </div>
+  </section>
+
+  <section id="liturgia" hidden>
+    <div id="listaLiturgia" class="vazio" aria-live="polite">A carregar as leituras…</div>
+    <p class="fonte">Fonte: <a href="https://evangelhoquotidiano.org/PT/gospel" target="_blank" rel="noopener">Evangelizo</a></p>
+  </section>
+
+  <section id="documentos" hidden><div id="listaDocs" class="vazio">A carregar os documentos…</div><div id="zonaDocsPadre" hidden><h2>Área reservada</h2><details class="grupo">
           <summary>Cânticos: domingos e festas</summary>
           <p>Toque num dia para colocar os cânticos. ✓ quer dizer que já tem.</p>
           <div id="listaCalendario"></div>
@@ -215,19 +239,7 @@
           <button type="button" class="botao acao" id="docEnviar">Publicar documento</button>
           <p id="estadoDoc" role="status"></p>
           <div id="listaApagar"></div>
-        </details>
-        
-      </div>
-      <p id="estado" role="status"></p>
-    </div>
-  </section>
-
-  <section id="liturgia" hidden>
-    <div id="listaLiturgia" class="vazio" aria-live="polite">A carregar as leituras…</div>
-    <p class="fonte">Fonte: <a href="https://evangelhoquotidiano.org/PT/gospel" target="_blank" rel="noopener">Evangelizo</a></p>
-  </section>
-
-  <section id="documentos" hidden><div id="listaDocs" class="vazio">A carregar os documentos…</div></section>
+        </details></div></section>
 
   </div>
   <footer>
@@ -273,6 +285,15 @@
     </div>
   </div>
 </main>
+<div id="manutencao" hidden>
+  <button type="button" id="dente" aria-label="Entrar">&#9881;&#65038;</button>
+  <p>Em manutenção</p>
+  <div id="entradaManut" hidden>
+    <input id="codigoManut" type="password" inputmode="numeric" placeholder="Código" aria-label="Código">
+    <button type="button" class="botao acao" id="entrarManut">Entrar</button>
+    <p id="estadoManut" role="status"></p>
+  </div>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 let missas = [], avisos = [], grupos = [], codigo = '';
@@ -397,7 +418,14 @@ function mostrar() {
   });
   if (!celebracoes.length) el('vazio', 'Não há celebrações marcadas neste período. Contacte o cartório para confirmar.', lista);
   $('aVer').textContent = 'A ver: ' + resumo();
+  mostrarInicial();
   mostrarAvisos();
+}
+function mostrarInicial() {
+  const caixa = $('avisoInicial');
+  caixa.textContent = '';
+  avisos.filter(x => x.inicial && ativo(x) && interessa(x.lugar))
+    .forEach(x => el('', 'AVISO: ' + x.titulo + (x.texto ? '\n' + x.texto : ''), caixa));
 }
 
 // avisos marcados pelo padre para aparecer ao abrir, só para quem escolheu esse local
@@ -429,6 +457,7 @@ function alterar(x) {
   $('inicio').value = x.inicio || hojeISO();
   $('ate').value = x.ate === x.inicio ? '' : x.ate;
   $('aoAbrir').checked = !!x.abrir;
+  $('naInicial').checked = !!x.inicial;
   $('publicar').textContent = 'Guardar alteração';
   $('cancelar').hidden = false;
   $('formAviso').scrollIntoView();
@@ -437,7 +466,7 @@ function limparForm() {
   aEditar = '';
   $('titulo').value = $('texto').value = $('destino').value = $('ate').value = '';
   $('inicio').value = hojeISO();
-  $('aoAbrir').checked = false;
+  $('aoAbrir').checked = $('naInicial').checked = false;
   $('publicar').textContent = 'Publicar aviso';
   $('cancelar').hidden = true;
 }
@@ -477,6 +506,9 @@ function enviar(funcao, dado) {
     .withSuccessHandler(lista => {
       codigo = c;
       avisos = lista;
+      $('zonaDocsPadre').hidden = false;
+      $('estadoApp').hidden = false;
+      mostrarInicial();
       $('estado').textContent = funcao === 'entrarPadre' ? '' : 'Feito.';
       $('formAviso').hidden = false;
       $('codigo').hidden = $('entrar').hidden = true;
@@ -554,6 +586,7 @@ document.addEventListener('visibilitychange', () => {
   google.script.run.withSuccessHandler(d => {
     diaDados = hoje;
     missas = d.missas;
+  pintarEstado(d.online !== false);
   fimPeriodo = d.fim || '';
     avisos = d.avisos;
     mostrar();
@@ -669,7 +702,7 @@ function mostrarDocs(seccoes) {
   docs.className = '';
   if ($('docSeccao').options.length === 0) seccoes.forEach(s => $('docSeccao').add(new Option(s.nome, s.nome)));
   seccoes.forEach(s => {
-    el('', s.nome === 'Cânticos' ? s.nome : s.nome === 'Licenças de Festas' ? 'Licenças de festas' : 'Documentos de ' + s.nome.toLowerCase(), docs, 'h2');
+    el('', s.nome === 'Batismo' || s.nome === 'Matrimónio' ? 'Documentos de ' + s.nome.toLowerCase() : s.nome === 'Outros' ? 'Outros documentos' : s.nome, docs, 'h2');
     s.ficheiros.forEach(f => {
       const titulo = f.nome.replace(/^(\d{4})-(\d\d)-(\d\d) /, '$3/$2/$1 · ');
       const a = el('botao', titulo, docs, 'a');
@@ -678,7 +711,7 @@ function mostrarDocs(seccoes) {
       const b = el('botao acao', 'Apagar: ' + f.nome, apagar, 'button');
       let confirmado = false;
       b.onclick = () => {
-        if (!confirmado) { confirmado = true; b.textContent = 'Toque outra vez para apagar: ' + f.nome; return; }
+        if (!confirmado) { confirmado = true; b.textContent = 'Apagar de vez? Toque outra vez: ' + f.nome; return; }
         enviarDoc('apagarDocumento', { seccao: s.nome, id: f.id });
       };
     });
@@ -698,7 +731,34 @@ function enviarDoc(funcao, dados) {
     .withFailureHandler(e => estado.textContent = e.message)[funcao](codigo, dados);
 }
 
+let online = true;
+function pintarEstado(ligada) {
+  online = ligada;
+  const s = $('estadoApp');
+  s.querySelector('b').textContent = ligada ? 'ON' : 'OFF';
+  s.classList.toggle('ligado', ligada);
+  s.setAttribute('aria-checked', ligada);
+}
+const sessao = valor => {
+  try {
+    if (valor === undefined) return sessionStorage.getItem('acesso') || '';
+    sessionStorage.setItem('acesso', valor);
+  } catch (e) { return ''; }
+};
+// em manutenção: entra quem tiver o código
+function entrarManutencao() {
+  const c = $('codigoManut').value;
+  $('estadoManut').textContent = 'Aguarde…';
+  google.script.run.withSuccessHandler(d => {
+    sessao(c);
+    $('manutencao').hidden = true;
+    receber(d);
+    abrirAvisos(c);
+  }).withFailureHandler(e => $('estadoManut').textContent = e.message).obterDados(c);
+}
+
 function receber(d) {
+  if (d.manutencao) return void ($('manutencao').hidden = false);
   missas = d.missas;
   avisos = d.avisos;
   const porNome = l => [...l].sort((a, b) => a.localeCompare(b, 'pt'));
@@ -761,7 +821,7 @@ function abrirAvisos(c) {
 function abrirJanela(avisos) {
   fecharJanela();
   modoAvisos = avisos;
-  $('tituloJanela').textContent = avisos ? 'Área restrita' : 'Temas';
+  $('tituloJanela').textContent = avisos ? 'Área reservada' : 'Temas';
   estadoTema('');
   $('passoCodigo').hidden = false;
   $('passoTema').hidden = true;
@@ -816,12 +876,20 @@ $('docEnviar').onclick = () => {
   leitor.onerror = () => $('estadoDoc').textContent = 'Não foi possível ler o ficheiro.';
   leitor.readAsDataURL(f);
 };
+$('estadoApp').onclick = () => {
+  $('estado').textContent = 'Aguarde…';
+  google.script.run.withSuccessHandler(v => { pintarEstado(v); $('estado').textContent = 'Feito.'; })
+    .withFailureHandler(e => $('estado').textContent = e.message).mudarEstado(codigo, !online);
+};
+$('dente').onclick = () => { $('entradaManut').hidden = false; $('codigoManut').focus(); };
+$('entrarManut').onclick = entrarManutencao;
+$('codigoManut').onkeydown = e => { if (e.key === 'Enter') entrarManutencao(); };
 $('entrar').onclick = () => enviar('entrarPadre');
 $('cancelar').onclick = limparForm;
 $('inicio').value = hojeISO();
 $('publicar').onclick = () => enviar('publicarAviso', {
   id: aEditar, inicio: $('inicio').value,
-  titulo: $('titulo').value, texto: $('texto').value, ate: $('ate').value, lugar: $('destino').value, abrir: $('aoAbrir').checked
+  titulo: $('titulo').value, texto: $('texto').value, ate: $('ate').value, lugar: $('destino').value, abrir: $('aoAbrir').checked, inicial: $('naInicial').checked
 });
 let diaLiturgia = '';
 function carregarLiturgia() {
@@ -867,7 +935,7 @@ google.script.run
   .withFailureHandler(() => {
     $('lista').textContent = $('listaAvisos').textContent = $('listaDocs').textContent = 'Não foi possível carregar. Feche a aplicação e volte a abrir.';
   })
-  .obterDados();
+  .obterDados(sessao());
 </script>
 </body>
 </html>
