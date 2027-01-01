@@ -104,6 +104,9 @@
   #instalar button{border:1px solid var(--azul);border-radius:8px;padding:9px 16px;margin:0 4px;background:#fff;color:var(--azul);font:bold 15px Arial;cursor:pointer}
   #instalar #instalarSim{background:var(--azul);color:#fff}
   #instalar [hidden]{display:none}
+  .festa{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--borda);border-left:4px solid var(--dourado);border-radius:9px;padding:10px 12px;margin-bottom:6px;color:var(--azul);font-size:16px;cursor:pointer}
+  .festa small{display:block;color:var(--cinza)}
+  .festa.pronta{border-left-color:#287a54;background:#eef7f2}
 </style>
 </head>
 <body>
@@ -197,6 +200,22 @@
         <label class="opcao"><input type="checkbox" id="aoAbrir"><span>Mostrar ao abrir a app</span></label>
         <button type="button" class="botao acao" id="publicar">Publicar aviso</button>
         <button type="button" class="botao acao" id="cancelar" hidden>Cancelar alteração</button>
+        <details class="grupo">
+          <summary>Cânticos: domingos e festas</summary>
+          <p>Toque num dia para colocar os cânticos. ✓ quer dizer que já tem.</p>
+          <div id="listaCalendario"></div>
+        </details>
+        <details class="grupo" id="zonaDocs">
+          <summary>Documentos</summary>
+          <label for="docSeccao">Onde fica</label><select id="docSeccao"></select>
+          <input id="docNome" maxlength="100" placeholder="Nome do documento" aria-label="Nome do documento">
+          <label for="docFicheiro">Escolher ficheiro (PDF, imagem ou Word)</label>
+          <input id="docFicheiro" type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+          <textarea id="docTexto" rows="5" placeholder="Ou cole aqui o texto (ex.: um cântico)" aria-label="Texto do documento"></textarea>
+          <button type="button" class="botao acao" id="docEnviar">Publicar documento</button>
+          <p id="estadoDoc" role="status"></p>
+          <div id="listaApagar"></div>
+        </details>
         
       </div>
       <p id="estado" role="status"></p>
@@ -541,6 +560,144 @@ document.addEventListener('visibilitychange', () => {
   }).obterDados();
 });
 
+// ===== Domingos e festas (calendário de Portugal) =====
+function calendarioLiturgico(ano) {
+  const D = (m, d, a = ano) => new Date(a, m - 1, d, 12);
+  const mais = (d, n) => D(d.getMonth() + 1, d.getDate() + n, d.getFullYear());
+  const iso = d => d.toLocaleDateString('sv-SE');
+  const R = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV', 'XXV', 'XXVI', 'XXVII', 'XXVIII', 'XXIX', 'XXX', 'XXXI', 'XXXII', 'XXXIII', 'XXXIV'];
+  // Páscoa
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const pascoa = D(Math.floor((h + l - 7 * m + 114) / 31), (h + l - 7 * m + 114) % 31 + 1);
+  const P = n => mais(pascoa, n);
+  const domingoDesde = d => mais(d, (7 - d.getDay()) % 7);
+  const epifania = domingoDesde(D(1, 2));
+  const batismo = epifania.getDate() >= 7 ? mais(epifania, 1) : mais(epifania, 7);
+  const advento = domingoDesde(D(11, 27));
+  const cristoRei = mais(advento, -7);
+  const dias = {};
+  const por = (d, nome) => dias[iso(d)] = nome;
+  const semanas = (x, y) => Math.round((y - x) / 604800000);
+
+  // domingos
+  for (let d = domingoDesde(D(1, 1)); d.getFullYear() === ano; d = mais(d, 7)) {
+    let nome;
+    if (d >= advento && d < D(12, 25)) nome = R[semanas(advento, d) + 1] + ' Domingo do Advento';
+    else if (d >= P(-42) && d < P(-7)) nome = R[semanas(P(-42), d) + 1] + ' Domingo da Quaresma';
+    else if (d > pascoa && d < P(49)) nome = R[semanas(pascoa, d) + 1] + ' Domingo da Páscoa';
+    else if (d > batismo && d < P(-46)) nome = R[semanas(domingoDesde(mais(batismo, 1)), d) + 2] + ' Domingo do Tempo Comum';
+    else if (d > P(49) && d < advento) nome = R[34 - semanas(d, cristoRei)] + ' Domingo do Tempo Comum';
+    else nome = 'Domingo do Natal';
+    por(d, nome);
+  }
+  // festas de santos: num domingo prevalece o domingo
+  [[2, 2, 'Apresentação do Senhor', true], [5, 13, 'Nossa Senhora de Fátima'], [7, 11, 'São Bento'], [8, 6, 'Transfiguração do Senhor', true],
+   [9, 14, 'Exaltação da Santa Cruz', true], [11, 9, 'Dedicação da Basílica de Latrão', true]].forEach(([mes, dia, nome, doSenhor]) => {
+    const d = D(mes, dia);
+    const domingo = dias[iso(d)];
+    if (!domingo) por(d, nome);
+    else if (doSenhor && /Tempo Comum/.test(domingo)) por(d, nome);
+  });
+  // solenidades de data fixa
+  const solene = (d, nome) => {
+    const t = dias[iso(d)] || '';
+    if (/Advento|Quaresma|Páscoa/.test(t) && !/Imaculada/.test(nome)) d = mais(d, 1);
+    por(d, nome);
+  };
+  por(D(1, 1), 'Santa Maria, Mãe de Deus');
+  solene(D(6, 24), 'Nascimento de São João Batista');
+  solene(D(6, 29), 'São Pedro e São Paulo');
+  solene(D(8, 15), 'Assunção de Nossa Senhora');
+  solene(D(11, 1), 'Todos os Santos');
+  solene(D(11, 2), 'Fiéis Defuntos');
+  solene(D(12, 8), 'Imaculada Conceição');
+  por(D(12, 25), 'Natal do Senhor');
+  // São José e Anunciação mudam se calharem na Semana Santa ou na oitava da Páscoa
+  const jose = D(3, 19), anuncio = D(3, 25);
+  if (jose >= P(-7) && jose <= P(7)) por(P(-8), 'São José'); else solene(jose, 'São José');
+  if (anuncio >= P(-7) && anuncio <= P(7)) por(P(8), 'Anunciação do Senhor'); else solene(anuncio, 'Anunciação do Senhor');
+  // festas móveis
+  por(epifania, 'Epifania do Senhor');
+  por(batismo, 'Batismo do Senhor');
+  por(P(-46), 'Quarta-feira de Cinzas');
+  por(P(-7), 'Domingo de Ramos');
+  por(P(-3), 'Quinta-feira Santa');
+  por(P(-2), 'Sexta-feira Santa');
+  por(P(-1), 'Vigília Pascal');
+  por(pascoa, 'Domingo de Páscoa');
+  por(P(42), 'Ascensão do Senhor');
+  por(P(49), 'Pentecostes');
+  por(P(56), 'Santíssima Trindade');
+  por(P(60), 'Corpo de Deus');
+  por(P(68), 'Sagrado Coração de Jesus');
+  por(cristoRei, 'Cristo Rei');
+  const familia = D(12, 25).getDay() === 0 ? D(12, 30) : domingoDesde(D(12, 26));
+  por(familia, 'Sagrada Família');
+  return Object.keys(dias).sort().map(data => ({ data: data, nome: dias[data] }));
+}
+
+// lista na área restrita: os próximos três meses
+function mostrarCalendario(seccoes) {
+  const lista = $('listaCalendario');
+  lista.textContent = '';
+  const hoje = hojeISO(), limite = somarDias(hoje, 92), ano = Number(hoje.slice(0, 4));
+  const canticos = (seccoes.find(s => s.nome === 'Cânticos') || { ficheiros: [] }).ficheiros;
+  calendarioLiturgico(ano).concat(calendarioLiturgico(ano + 1))
+    .filter(x => x.data >= hoje && x.data <= limite)
+    .forEach(x => {
+      const tem = canticos.some(f => f.nome.indexOf(x.data) === 0);
+      const b = el('festa' + (tem ? ' pronta' : ''), '', lista, 'button');
+      b.type = 'button';
+      el('', x.data.split('-').reverse().join('/') + (tem ? ' ✓' : ''), b, 'small');
+      el('', x.nome, b, 'b');
+      b.onclick = () => {
+        $('docSeccao').value = 'Cânticos';
+        $('docNome').value = x.data + ' ' + x.nome;
+        $('zonaDocs').open = true;
+        $('docNome').scrollIntoView({ block: 'center' });
+      };
+    });
+}
+
+function mostrarDocs(seccoes) {
+  mostrarCalendario(seccoes);
+  const docs = $('listaDocs'), apagar = $('listaApagar');
+  docs.textContent = apagar.textContent = '';
+  docs.className = '';
+  if ($('docSeccao').options.length === 0) seccoes.forEach(s => $('docSeccao').add(new Option(s.nome, s.nome)));
+  seccoes.forEach(s => {
+    el('', s.nome === 'Cânticos' ? s.nome : s.nome === 'Licenças de Festas' ? 'Licenças de festas' : 'Documentos de ' + s.nome.toLowerCase(), docs, 'h2');
+    s.ficheiros.forEach(f => {
+      const titulo = f.nome.replace(/^(\d{4})-(\d\d)-(\d\d) /, '$3/$2/$1 · ');
+      const a = el('botao', titulo, docs, 'a');
+      a.href = f.url;
+      a.target = '_blank';
+      const b = el('botao acao', 'Apagar: ' + f.nome, apagar, 'button');
+      let confirmado = false;
+      b.onclick = () => {
+        if (!confirmado) { confirmado = true; b.textContent = 'Toque outra vez para apagar: ' + f.nome; return; }
+        enviarDoc('apagarDocumento', { seccao: s.nome, id: f.id });
+      };
+    });
+    if (!s.ficheiros.length) el('vazio', 'Ainda sem documentos.', docs);
+  });
+}
+
+function enviarDoc(funcao, dados) {
+  const estado = $('estadoDoc');
+  estado.textContent = 'Aguarde…';
+  google.script.run
+    .withSuccessHandler(seccoes => {
+      mostrarDocs(seccoes);
+      estado.textContent = 'Feito.';
+      if (funcao === 'publicarDocumento') $('docNome').value = $('docTexto').value = $('docFicheiro').value = '';
+    })
+    .withFailureHandler(e => estado.textContent = e.message)[funcao](codigo, dados);
+}
+
 function receber(d) {
   missas = d.missas;
   avisos = d.avisos;
@@ -553,18 +710,7 @@ function receber(d) {
     nomes.forEach(n => g.appendChild(new Option(n, n)));
     $('destino').appendChild(g);
   });
-  const docs = $('listaDocs');
-  docs.textContent = '';
-  docs.className = '';
-  d.documentos.forEach(s => {
-    el('', s.nome === 'Cânticos' ? s.nome : s.nome === 'Licenças de Festas' ? 'Licenças de festas' : 'Documentos de ' + s.nome.toLowerCase(), docs, 'h2');
-    s.ficheiros.forEach(f => {
-      const a = el('botao', f.nome, docs, 'a');
-      a.href = f.url;
-      a.target = '_blank';
-    });
-    if (!s.ficheiros.length) el('vazio', 'Ainda sem documentos.', docs);
-  });
+  mostrarDocs(d.documentos);
   mostrar();
   if (!escolhidas) escolher();
   else mostrarAoAbrir();
@@ -659,6 +805,17 @@ $('diaDepois').onclick = () => escolherDia(somarDias($('diaData').value || hojeI
 $('abrirInfo').onclick = () => $('zonaContactos').hidden = false;
 $('fecharContactos').onclick = () => $('zonaContactos').hidden = true;
 $('fecharAlerta').onclick = () => $('zonaAlerta').hidden = true;
+$('docEnviar').onclick = () => {
+  const dados = { seccao: $('docSeccao').value, nome: $('docNome').value, texto: $('docTexto').value };
+  const f = $('docFicheiro').files[0];
+  if (!f) return enviarDoc('publicarDocumento', dados);
+  if (f.size > 5 * 1024 * 1024) return $('estadoDoc').textContent = 'O ficheiro é grande demais (máximo 5 MB).';
+  const leitor = new FileReader();
+  leitor.onload = () => enviarDoc('publicarDocumento',
+    Object.assign(dados, { base64: leitor.result.split(',')[1], ficheiro: f.name, tipo: f.type }));
+  leitor.onerror = () => $('estadoDoc').textContent = 'Não foi possível ler o ficheiro.';
+  leitor.readAsDataURL(f);
+};
 $('entrar').onclick = () => enviar('entrarPadre');
 $('cancelar').onclick = limparForm;
 $('inicio').value = hojeISO();
