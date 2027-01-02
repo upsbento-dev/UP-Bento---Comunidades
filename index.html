@@ -519,12 +519,20 @@ function mostrar() {
     const c = el('cartao' + (m.cancelada ? ' cancelada' : ''), '', lista);
     let titulo = String(m.titulo || '');
     if (m.lugar) {
-      const aldeia = String(m.lugar).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      titulo = titulo.replace(new RegExp('^' + aldeia + '\\s*[-–—:|]\\s*', 'i'), '');
-      titulo = titulo.replace(new RegExp('\\s*[-–—:|]\\s*' + aldeia + '$', 'i'), '');
+      const normalizar = v => String(v || '').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-PT')
+        .replace(/\s+/g, ' ').trim();
+      const aldeiaNorm = normalizar(m.lugar);
+      if (normalizar(titulo) === aldeiaNorm) {
+        titulo = '';
+      } else {
+        const aldeia = String(m.lugar).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        titulo = titulo.replace(new RegExp('^' + aldeia + '\\s*[-–—:|]\\s*', 'i'), '');
+        titulo = titulo.replace(new RegExp('\\s*[-–—:|]\\s*' + aldeia + '$', 'i'), '');
+      }
     }
-    const resumo = m.hora && m.lugar && titulo
-      ? m.hora + ' ' + m.lugar + ' - ' + titulo
+    const resumo = m.hora && m.lugar
+      ? m.hora + ' ' + m.lugar + (titulo ? ' - ' + titulo : '')
       : [m.hora, m.lugar, titulo].filter(Boolean).join(' ');
     el('linha-celebracao', resumo, c);
   });
