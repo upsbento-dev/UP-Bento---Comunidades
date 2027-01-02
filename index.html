@@ -518,22 +518,25 @@ function mostrar() {
     }
     const c = el('cartao' + (m.cancelada ? ' cancelada' : ''), '', lista);
     let titulo = String(m.titulo || '');
-    if (m.lugar) {
+    let lugar = String(m.lugar || '');
+    if (lugar) {
       const normalizar = v => String(v || '').normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-PT')
-        .replace(/\s+/g, ' ').trim();
-      const aldeiaNorm = normalizar(m.lugar);
+        .replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+      const aldeiaNorm = normalizar(lugar);
       if (normalizar(titulo) === aldeiaNorm) {
-        titulo = '';
+        // Se o título tiver asterisco, conservar essa versão e não repetir a aldeia.
+        if (titulo.includes('*')) lugar = '';
+        else titulo = '';
       } else {
-        const aldeia = String(m.lugar).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const aldeia = lugar.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         titulo = titulo.replace(new RegExp('^' + aldeia + '\\s*[-–—:|]\\s*', 'i'), '');
         titulo = titulo.replace(new RegExp('\\s*[-–—:|]\\s*' + aldeia + '$', 'i'), '');
       }
     }
-    const resumo = m.hora && m.lugar
-      ? m.hora + ' ' + m.lugar + (titulo ? ' - ' + titulo : '')
-      : [m.hora, m.lugar, titulo].filter(Boolean).join(' ');
+    const resumo = m.hora
+      ? m.hora + (lugar ? ' ' + lugar : '') + (titulo ? (lugar ? ' - ' : ' ') + titulo : '')
+      : [lugar, titulo].filter(Boolean).join(' ');
     el('linha-celebracao', resumo, c);
   });
   if (!celebracoes.length) el('vazio', 'Não há celebrações marcadas neste período. Contacte o cartório para confirmar.', lista);
