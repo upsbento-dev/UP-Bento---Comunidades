@@ -140,6 +140,8 @@
   .celebracao .titulo{font-size:18px;color:var(--azul)}
   .quando{color:var(--cinza);font-size:14px;margin-top:3px}
   .qr{display:block;width:190px;max-width:100%;margin:0 auto 10px}
+  .cartao.celebracao{display:flex;align-items:baseline;gap:12px;padding:13px 14px;margin-bottom:9px}
+  .celebracao .hora{font-size:18px;min-width:52px;flex:none}
 </style>
 </head>
 <body>
@@ -446,9 +448,8 @@ function mostrar() {
       el('', dataLonga(dia), lista, 'h2');
     }
     const c = el('cartao' + (m.cancelada ? ' cancelada' : ''), '', lista);
-    el('selo', 'Celebração', c, 'span');
+    el('hora', m.hora, c, 'b');
     el('titulo', m.titulo, c);
-    el('quando', [m.hora, m.lugar].filter(Boolean).join(' · '), c);
     c.classList.add('celebracao');
   });
   if (!celebracoes.length) el('vazio', 'Não há celebrações marcadas neste período. Contacte o cartório para confirmar.', lista);
