@@ -151,8 +151,8 @@
   #lista h2{margin:10px 1px 7px;font-size:14px;color:#344054}
   .cartao{display:block;position:relative;margin:0 0 8px;padding:10px 12px 11px;border:1px solid #e2e5e9;border-left:1px solid #e2e5e9;border-radius:9px;background:#fff;box-shadow:0 1px 3px rgba(27,42,64,.08)}
   .cartao::before{display:none}
-  .cartao .hora{display:block;min-width:0;margin-top:2px;color:#5e6878;font-size:11px;font-weight:500;line-height:1.35}
-  .cartao>div:not(.hora){color:#202b3b;font-size:13px;font-weight:650;line-height:1.35}
+  .cartao .linha-celebracao{display:block;color:#202b3b;font-size:15px;font-weight:550;line-height:1.4;overflow-wrap:anywhere}
+
   .cartao.cancelada{border-color:#e7bcbc;background:#fff5f5}
   .cartao.cancelada::before{content:"Cancelada";display:inline-block;margin-bottom:5px;padding:2px 7px;border-radius:12px;background:#fbe8e8;color:#ad3333}
   .vazio{padding:22px 8px;font-size:13px}
@@ -523,8 +523,10 @@ function mostrar() {
       titulo = titulo.replace(new RegExp('^' + aldeia + '\\s*[-–—:|]\\s*', 'i'), '');
       titulo = titulo.replace(new RegExp('\\s*[-–—:|]\\s*' + aldeia + '$', 'i'), '');
     }
-    el('', titulo, c);
-    el('hora', (m.hora ? m.hora + (m.lugar ? ' · ' : '') : '') + (m.lugar || ''), c, 'small');
+    const resumo = m.hora && m.lugar && titulo
+      ? m.hora + ' ' + m.lugar + ' - ' + titulo
+      : [m.hora, m.lugar, titulo].filter(Boolean).join(' ');
+    el('linha-celebracao', resumo, c);
   });
   if (!celebracoes.length) el('vazio', 'Não há celebrações marcadas neste período. Contacte o cartório para confirmar.', lista);
   $('aVer').textContent = 'A ver: ' + resumo();
